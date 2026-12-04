@@ -33,6 +33,8 @@ class PlaylistsControllerTest < ActionDispatch::IntegrationTest
     post playlists_url, params: { playlist: { name: "test" } }
 
     assert_equal playlists_count + 1, Playlist.count
+    assert_redirected_to playlists_url
+    assert_equal I18n.t("notice.created"), flash[:notice]
   end
 
   test "should create playlist and add song" do
