@@ -34,7 +34,7 @@ class PlaylistsController < ApplicationController
         if @song
           redirect_to playlist_songs_path(@playlist), notice: t("notice.added_to_playlist")
         else
-          redirect_to action: "index", notice: t("notice.created")
+          redirect_to({ action: "index" }, notice: t("notice.created"))
         end
       end
 
