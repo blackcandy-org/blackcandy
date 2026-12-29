@@ -71,7 +71,7 @@
                     </div>
                     <div>
                       <div><%= song.name %></div>
-                      <% if @album.artist.various? %>
+                      <% if @album.artist.various? || song.artist_id != @album.artist_id %>
                         <% if native_app? %>
                           <span class='c-list__item__subtext'><%= song.artist.name %></span>
                         <% else %>

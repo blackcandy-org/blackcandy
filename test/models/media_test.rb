@@ -38,6 +38,40 @@ class MediaTest < ActiveSupport::TestCase
     assert_equal Song.where(name: %w[mp3_sample flac_sample m4a_sample]).ids.sort, Artist.find_by(name: "artist1").songs.ids.sort
   end
 
+  test "should group collaborations by album artist and keep each song's artist" do
+    collaboration = file_fixture("artist1_album1.flac")
+
+    stub_file_metadata(collaboration, artist_name: "artist1 feat. artist2") do
+      Media.sync(:added, [ collaboration, file_fixture("artist1_album1.m4a") ])
+    end
+
+    album = Album.sole
+    assert_equal "artist1", album.artist.name
+    assert_equal "artist1 feat. artist2", album.songs.find_by!(name: "flac_sample").artist.name
+    assert_equal "artist1", album.songs.find_by!(name: "m4a_sample").artist.name
+  end
+
+  test "should use the song artist when the album artist is missing" do
+    path = file_fixture("artist1_album1.flac")
+
+    stub_file_metadata(path, albumartist_name: nil) do
+      Media.sync(:added, [ path ])
+    end
+
+    assert_equal Song.sole.artist, Album.sole.artist
+  end
+
+  test "should keep a compilation when the song artist is also Various Artists" do
+    path = file_fixture("artist1_album1.flac")
+
+    stub_file_metadata(path, artist_name: Artist::VARIOUS_NAME, albumartist_name: "VARIOUS ARTISTS") do
+      Media.sync(:added, [ path ])
+    end
+
+    assert Album.sole.artist.various?
+    assert_equal Song.sole.artist, Album.sole.artist
+  end
+
   test "should remove records when selectively removed files" do
     create_tmp_dir(from: Setting.media_path) do |tmp_dir|
       Media.sync(:added, MediaFile.file_paths(tmp_dir))

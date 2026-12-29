@@ -35,6 +35,15 @@ class AlbumsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "should show the song artist when it differs from the album artist" do
+    songs(:flac_sample).update!(artist: artists(:artist2))
+
+    login
+    get album_url(albums(:album1))
+
+    assert_select "a.c-list__item__subtext", count: 1, text: artists(:artist2).name
+  end
+
   test "should edit album" do
     login users(:admin)
     get edit_album_url(albums(:album1))
