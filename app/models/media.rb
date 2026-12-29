@@ -73,12 +73,12 @@ class Media
 
     def attach(file_info)
       artist = Artist.create_or_find_by!(name: file_info[:artist_name] || Artist::UNKNOWN_NAME)
-      various_artist = Artist.create_or_find_by!(various: true) if various_artist?(file_info)
+      album_artist = album_artist_for(artist, file_info[:albumartist_name])
 
       album_attributes = album_info(file_info)
 
       album = Album.create_or_find_by!(
-        artist_id: various_artist&.id || artist.id,
+        artist_id: album_artist.id,
         name: file_info[:album_name] || Album::UNKNOWN_NAME
       ) do |item|
         item.attributes = album_attributes
@@ -109,9 +109,14 @@ class Media
       file_info.slice(:year, :genre).compact
     end
 
-    def various_artist?(file_info)
-      albumartist = file_info[:albumartist_name]
-      albumartist.present? && (albumartist.casecmp("various artists").zero? || albumartist != file_info[:artist_name])
+    def album_artist_for(artist, name)
+      return artist if name.blank?
+
+      name = Artist::VARIOUS_NAME if name.casecmp?(Artist::VARIOUS_NAME)
+      album_artist = name == artist.name ? artist : Artist.create_or_find_by!(name: name)
+      album_artist.update!(various: true) if name == Artist::VARIOUS_NAME && !album_artist.various?
+
+      album_artist
     end
   end
 end
